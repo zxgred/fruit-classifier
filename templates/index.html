@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fruit Classifier</title>
+  <style>
+    :root {
+      --bg: #f3f6fb; --card: #ffffff; --text: #1f2a44; --muted: #6b7690;
+      --border: #dfe5f0; --accent: #4f6df5; --accent-dark: #3a54d4;
+      --error-bg: #fdecec; --error-text: #b42318;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1424; --card: #1a2138; --text: #e8ecf8; --muted: #93a0c0;
+        --border: #2a3354; --accent: #6f89ff; --accent-dark: #8aa0ff;
+        --error-bg: #3a1a1d; --error-text: #ff9a94;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; justify-content: center;
+      align-items: flex-start; padding: 40px 16px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    .card {
+      width: 100%; max-width: 480px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px; box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+    h1 { margin: 0 0 4px; font-size: 1.7rem; text-align: center; }
+    .sub { margin: 0 0 24px; text-align: center; color: var(--muted); font-size: .95rem; }
+
+    .field { margin-bottom: 20px; }
+    .field-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .field-top label { font-weight: 600; }
+    .field-top input[type=number] {
+      width: 90px; padding: 6px 8px; text-align: right; font-size: 1rem;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg); color: var(--text);
+    }
+    .field-top input[type=number]:focus { outline: 2px solid var(--accent); }
+    input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+
+    button {
+      width: 100%; padding: 13px; margin-top: 6px; font-size: 1.05rem; font-weight: 600;
+      color: #fff; background: var(--accent); border: none; border-radius: 12px;
+      cursor: pointer; transition: transform .1s, background .2s;
+    }
+    button:hover { background: var(--accent-dark); }
+    button:active { transform: scale(.98); }
+
+    .error {
+      margin-top: 20px; padding: 12px 14px; border-radius: 10px;
+      background: var(--error-bg); color: var(--error-text); font-weight: 600;
+      animation: shake .4s;
+    }
+    .result {
+      margin-top: 24px; padding: 22px; text-align: center; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--bg);
+      animation: pop .5s ease;
+    }
+    .result .icon { font-size: 4rem; line-height: 1; animation: bounce 1s ease; }
+    .result h2 { margin: 10px 0 2px; font-size: 1.6rem; }
+    .result .label { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
+
+    .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: .85rem;
+      background: var(--card); border: 1px solid var(--border);
+    }
+    .meter-label { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+    .meter { height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .meter span {
+      display: block; height: 100%; width: 0; border-radius: 999px;
+      background: linear-gradient(90deg, #4f6df5, #34c38f);
+      animation: fill 1.2s ease forwards;
+    }
+
+    @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-14px); } 70% { transform: translateY(-4px); } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    @keyframes fill { to { width: var(--acc); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🍋 Fruit Classifier 🍎</h1>
+    <p class="sub">Adjust the sliders or type values, then press Predict.</p>
+
+    <form method="POST">
+      <div class="field">
+        <div class="field-top">
+          <label for="sweetness_n">Sweetness</label>
+          <input type="number" id="sweetness_n" name="sweetness" min="0" max="10" step="any"
+                 value="{{ request.form.get('sweetness', 5) }}" required>
+        </div>
+        <input type="range" id="sweetness_r" min="0" max="10" step="0.5">
+        <div class="scale"><span>0</span><span>10</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="sourness_n">Sourness</label>
+          <input type="number" id="sourness_n" name="sourness" min="0" max="10" step="any"
+                 value="{{ request.form.get('sourness', 5) }}" required>
+        </div>
+        <input type="range" id="sourness_r" min="0" max="10" step="0.5">
+        <div class="scale"><span>0</span><span>10</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="weight_n">Weight (g)</label>
+          <input type="number" id="weight_n" name="weight_g" min="50" max="300" step="any"
+                 value="{{ request.form.get('weight_g', 150) }}" required>
+        </div>
+        <input type="range" id="weight_r" min="50" max="300" step="5">
+        <div class="scale"><span>50 g</span><span>300 g</span></div>
+      </div>
+
+      <button type="submit">Predict</button>
+    </form>
+
+    {% if error %}
+      <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+      {% set icons = {'Lemon': '🍋', 'Orange': '🍊', 'Apple': '🍎'} %}
+      <div class="result">
+        <div class="icon">{{ icons.get(result, '🍽️') }}</div>
+        <div class="label">Predicted fruit</div>
+        <h2>{{ result }}</h2>
+
+        <div class="chips">
+          <span class="chip">Sweetness: {{ entered.sweetness }}</span>
+          <span class="chip">Sourness: {{ entered.sourness }}</span>
+          <span class="chip">Weight: {{ entered.weight }} g</span>
+        </div>
+
+        <div class="meter-label">
+          <span>Model test accuracy</span>
+          <strong>{{ "%.2f"|format(accuracy) }}%</strong>
+        </div>
+        <div class="meter"><span style="--acc: {{ accuracy }}%"></span></div>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    // Keep each slider and its number box in sync.
+    ["sweetness", "sourness", "weight"].forEach(function (key) {
+      var num = document.getElementById(key + "_n");
+      var rng = document.getElementById(key + "_r");
+      rng.value = num.value;
+      rng.addEventListener("input", function () { num.value = rng.value; });
+      num.addEventListener("input", function () { rng.value = num.value; });
+    });
+  </script>
+</body>
+</html>
